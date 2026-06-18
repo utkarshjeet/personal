@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>60 Day Tracker</title>
+<style>
+  :root{
+    --bg:#000000;
+    --fg:#ffffff;
+    --line:#2a2a2a;
+    --red:#ef4444;
+    --red-bg:#2a0a0a;
+    --green:#22c55e;
+    --green-bg:#0a2a14;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--fg);
+    font-family:'Helvetica Neue',Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{
+    max-width:720px;
+    margin:0 auto;
+    padding:28px 16px 60px;
+  }
+  h1{
+    font-size:20px;
+    font-weight:700;
+    text-align:center;
+    margin:0 0 24px;
+    letter-spacing:0.02em;
+  }
+  table{
+    width:100%;
+    border-collapse:collapse;
+  }
+  thead th{
+    position:sticky;
+    top:0;
+    background:#000;
+    font-size:13px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.04em;
+    padding:10px 6px;
+    border-bottom:2px solid var(--line);
+    text-align:center;
+  }
+  thead th:first-child{ text-align:left; }
+  tbody tr{
+    border-bottom:1px solid var(--line);
+    transition:background-color .2s ease, border-color .2s ease;
+  }
+  tbody td{
+    padding:10px 6px;
+    font-size:14px;
+    font-weight:700;
+    text-align:center;
+    white-space:nowrap;
+  }
+  tbody td:first-child{
+    text-align:left;
+    padding-left:8px;
+  }
+  .boxes{
+    display:inline-flex;
+    gap:6px;
+    justify-content:center;
+  }
+  input[type="checkbox"]{
+    width:18px;
+    height:18px;
+    accent-color:#ffffff;
+    cursor:pointer;
+  }
+  tr.today{
+    background:var(--red-bg);
+    box-shadow: inset 3px 0 0 var(--red);
+  }
+  tr.done{
+    background:var(--green-bg);
+    box-shadow: inset 3px 0 0 var(--green);
+  }
+  @media (max-width:480px){
+    h1{font-size:17px;}
+    tbody td, thead th{font-size:12px; padding:8px 3px;}
+    input[type="checkbox"]{width:15px; height:15px;}
+    .boxes{gap:4px;}
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>18/06/2026 — 16/08/2026</h1>
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Video</th>
+          <th>LeetCode</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+<script>
+  const START = new Date(2026, 5, 18); // June 18, 2026
+  const TOTAL_DAYS = 60;
+  const VIDEO_COUNT = 4;
+  const LEET_COUNT = 5;
+  const STORAGE_KEY = "trackerData_v1";
+
+  function pad(n){ return n.toString().padStart(2,"0"); }
+
+  function keyFor(d){
+    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  }
+
+  function displayFor(d){
+    return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`;
+  }
+
+  function loadData(){
+    try{
+      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+    }catch(e){ return {}; }
+  }
+
+  function saveData(data){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }
+
+  const data = loadData();
+  const todayKey = keyFor(new Date());
+
+  function getEntry(key){
+    if(!data[key]){
+      data[key] = {
+        video: Array(VIDEO_COUNT).fill(false),
+        leet: Array(LEET_COUNT).fill(false)
+      };
+    }
+    return data[key];
+  }
+
+  function isComplete(entry){
+    return entry.video.every(Boolean) && entry.leet.every(Boolean);
+  }
+
+  function updateRowClass(tr, key){
+    const entry = getEntry(key);
+    tr.classList.remove("today","done");
+    if(isComplete(entry)){
+      tr.classList.add("done");
+    }else if(key === todayKey){
+      tr.classList.add("today");
+    }
+  }
+
+  function buildCheckbox(key, group, idx, tr){
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = data[key][group][idx];
+    cb.addEventListener("change", () => {
+      data[key][group][idx] = cb.checked;
+      saveData(data);
+      updateRowClass(tr, key);
+    });
+    return cb;
+  }
+
+  const tbody = document.getElementById("rows");
+
+  for(let i = 0; i < TOTAL_DAYS; i++){
+    const d = new Date(START);
+    d.setDate(START.getDate() + i);
+    const key = keyFor(d);
+    getEntry(key);
+
+    const tr = document.createElement("tr");
+
+    const tdDate = document.createElement("td");
+    tdDate.textContent = displayFor(d);
+    tr.appendChild(tdDate);
+
+    const tdVideo = document.createElement("td");
+    const videoBox = document.createElement("div");
+    videoBox.className = "boxes";
+    for(let v = 0; v < VIDEO_COUNT; v++){
+      videoBox.appendChild(buildCheckbox(key, "video", v, tr));
+    }
+    tdVideo.appendChild(videoBox);
+    tr.appendChild(tdVideo);
+
+    const tdLeet = document.createElement("td");
+    const leetBox = document.createElement("div");
+    leetBox.className = "boxes";
+    for(let l = 0; l < LEET_COUNT; l++){
+      leetBox.appendChild(buildCheckbox(key, "leet", l, tr));
+    }
+    tdLeet.appendChild(leetBox);
+    tr.appendChild(tdLeet);
+
+    updateRowClass(tr, key);
+    tbody.appendChild(tr);
+  }
+
+  saveData(data);
+</script>
+</body>
+</html>
